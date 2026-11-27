@@ -24,6 +24,7 @@ async function bootstrap() {
   setupProtectedDocs(app, document);
 
   const port = Number(process.env.PORT ?? 4000);
+  app.enableShutdownHooks();
   await app.listen(port);
   console.log(`Docs (2FA Protected): http://localhost:${port}/docs`);
 }

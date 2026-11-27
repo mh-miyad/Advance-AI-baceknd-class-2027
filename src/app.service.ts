@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import * as os from 'node:os';
 
+import { InjectConnection } from '@nestjs/mongoose';
+import type { Connection } from 'mongoose';
 import {
   HealthResponse,
   HealthResponseSchema,
@@ -8,9 +10,11 @@ import {
   ServiceName,
 } from './ZodTypes/health.schema.js';
 import { MemoryHealth, OverallStatus } from './types/health.types.js';
-
 @Injectable()
 export class AppService {
+  constructor(
+    @InjectConnection() private readonly mongoConnection: Connection,
+  ) {}
   async getHealth(): Promise<HealthResponse> {
     const services = await this.checkAllServices();
     const status = this.resolveOverallStatus(services);
@@ -53,16 +57,14 @@ export class AppService {
   > {
     const [database, redis, aiEngine] = await Promise.all([
       this.probeService(async () => {
-        return true;
+        if (!this.mongoConnection.db) {
+          throw new Error('MongoDB connection not initialized');
+        }
+        await this.mongoConnection.db.admin().ping();
       }),
-      this.probeService(async () => {
-        return true;
-      }),
-      this.probeService(async () => {
-        return true;
-      }),
+      this.probeService(async () => true),
+      this.probeService(async () => true),
     ]);
-
     return { database, redis, aiEngine };
   }
 
