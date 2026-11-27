@@ -1,8 +1,9 @@
 import { VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { apiReference } from '@scalar/nestjs-api-reference';
+import { cleanupOpenApiDoc } from 'nestjs-zod';
 import { AppModule } from './app.module.js';
+import { setupProtectedDocs } from './guard/docs-gate.js';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.enableCors({
@@ -19,15 +20,11 @@ async function bootstrap() {
     .setDescription('Backend API Documentation')
     .setVersion('1.0')
     .build();
-  const document = SwaggerModule.createDocument(app, config);
+  const document = cleanupOpenApiDoc(SwaggerModule.createDocument(app, config));
+  setupProtectedDocs(app, document);
 
-  app.use(
-    '/docs',
-    apiReference({
-      content: document,
-      theme: 'deepSpace', // optional: default, purple, moon, mars, deepSpace
-    }),
-  );
-  await app.listen(process.env.PORT ?? 4000);
+  const port = Number(process.env.PORT ?? 4000);
+  await app.listen(port);
+  console.log(`Docs (2FA Protected): http://localhost:${port}/docs`);
 }
 void bootstrap();

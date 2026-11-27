@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import * as os from 'node:os';
-import type {
+
+import {
   HealthResponse,
-  MemoryHealth,
-  OverallStatus,
+  HealthResponseSchema,
   ServiceHealth,
   ServiceName,
-} from './types/health.types.js';
+} from './ZodTypes/health.schema.js';
+import { MemoryHealth, OverallStatus } from './types/health.types.js';
 
 @Injectable()
 export class AppService {
@@ -15,7 +16,7 @@ export class AppService {
     const status = this.resolveOverallStatus(services);
     const versions = process.versions as Record<string, string | undefined>;
 
-    return {
+    return HealthResponseSchema.parse({
       status,
       version: process.env.npm_package_version ?? '1.0.0',
       port: Number(process.env.PORT ?? 4000),
@@ -25,7 +26,7 @@ export class AppService {
       timestamp: new Date().toISOString(),
       memory: this.getMemoryUsage(),
       services,
-    };
+    });
   }
 
   private getMemoryUsage(): MemoryHealth {
